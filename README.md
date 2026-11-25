@@ -90,6 +90,18 @@ Measured on **NVIDIA DGX Spark (GB10, `sm_121`, driver `580.173.02`)** inside ex
 | `C = 8` / `C = 16` / `C = 32` (`64/64` HTTP 200) | `9.75` / `9.76` / `9.80 agg tok/s` (`33.8 tok/s` decode batch) | **`9.30` / `9.31` / `9.26 agg tok/s`** (`32.0 tok/s` decode batch) |
 | Live Arboris Hit Rate (`C = 32`) | `56.3%` | **`56.6%`** |
 
+**Upgraded Side-by-Side (`W4` 4-Row SMEM MoE + Fused `B=8` vs. `NVFP4` Hardware `OMMA.SF.16864` Tensor Cores + Chunked-8 Prefill)** — adds hardware SM121 `OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X` NVFP4 Tensor Cores (`kid 40/41`), causal chunked `B=8` prefill (`q4PrefillChunk8`), unified 4-row/warp `LDG.E.64` + SMEM MoE (`kid 27/28` W4, `kid 36/37` NVFP4), and single-launch `B=8` elementwise/HC/router/GDN kernels (`kid 43..49`). Verified live on quiet DGX Spark GB10 silicon (`W4` window `20261125T181152Z-0a1639` [receipt JSON](evidence/gb10-omega-engine-qwen38-flash-next-sbs-w4-4r.82317779a5f0cefea63345ee7b8a2a7d33918b809e355c055f2005c169241c5a.json) vs. `NVFP4` window `20261125T182253Z-78e61d` [receipt JSON](evidence/gb10-omega-engine-qwen38-flash-next-sbs-nvfp4-omma.33291f091c4ead5dbf09f1f56441ea7f6390808bcb26d2dc2d13dc5092829a5c.json), `exit: 0`, `nvrm_errors_delta: 0`, `66/66` HTTP 200 on both arms):
+
+| Metric | `W4 (4-Row SMEM + Fused B=8)` | **`NVFP4 (OMMA.SF.16864 Tensor Cores)`** |
+|---|---:|---:|
+| Quality (`capital`, `math`, `code`, `physics`) | `4/4` clean (`Paris`, `37×24`, `is_prime`, `Rayleigh`) | **`4/4` clean** (`Paris`, `37×24`, `is_prime`, `Rayleigh`) |
+| `C = 1` Decode Speed | **`18.22–18.92 tok/s`** | `17.02–18.15 tok/s` |
+| `C = 8` (`16/16` HTTP 200) | `16.53 agg tok/s` (`7.26 tok/s` dec, `+69.5%` vs prior) | **`16.80 agg tok/s` (`7.64 tok/s` dec, `+80.6%` vs prior)** |
+| `C = 16` (`16/16` HTTP 200) | **`16.67 agg tok/s`** (`7.28 tok/s` dec, `+70.8%` vs prior) | `14.78 agg tok/s` (**`7.66 tok/s` dec**, `+58.8%` vs prior) |
+| `C = 32` (`32/32` HTTP 200) | `16.43 agg tok/s` (`7.29 tok/s` dec, `+67.7%` vs prior) | **`16.46 agg tok/s`** (`7.25 tok/s` dec, `+77.8%` vs prior) |
+| Live Arboris Hit Rate (`C = 32`) | `55.9%` | `54.9%` |
+| Kernel Driver Errors (`nvrm_errors_delta`) | **`0`** | **`0`** |
+
 #### B. Qwen 3.8 27B Dense — Generic Zero-CUDA Path
 
 Measured on **NVIDIA DGX Spark (GB10, `sm_121`, driver `580.173.02`)** inside exclusive quiet `spark-window` `20261125T093124Z-743d25` (`exit: 0`, `nvrm_errors_delta: 0`) on `2026-11-25` — [receipt JSON](evidence/gb10-omega-engine-27b-sol.8a85e227ccf96e63852857fcfaddb3cae4a8b63224f6e550258dbd7f096a7834.json) (prior baseline: [receipt JSON](evidence/gb10-omega-engine-verify.78669f86b247f11f792f89de9cad471f5de52887f92925d58894805556241e13.json)):
