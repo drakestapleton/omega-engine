@@ -37,8 +37,8 @@ Instead of hardcoding a single model's dimensions or tensor byte offsets, `omega
    - **Live Arboris (ON by default):** 48-layer × 512-expert × top-10 online adaptive Space-Saving co-activation graph (`arboris_q4.om`), asynchronously overlapped with `lm_head` for zero critical-path latency.
    - `omega-engine inspect <model-dir>` (CPU-only: inspects any checkpoint, prints `ModelSpec`, tensor count, and kernel plan)
    - `omega-engine ktest <model-dir>` (1-second bit-exact SM121 kernel parity verifier for `uW4Gemv4R512`, `uBf16Gemv4R`, `uW4GemmB8`, `uBf16GemmB8`)
-   - `omega-engine run <model-dir> [gen_tokens]` (specializes kernels, loads weights by name, runs live GB10 decode)
-   - `omega-engine serve <model-dir> [--port PORT] [--self-test]` (`GET /health`, `GET /v1/models`, `POST /v1/chat/completions`)
+   - `omega-engine run <model-dir> [gen_tokens] [--nvfp4]` (specializes kernels, loads weights by name, runs live GB10 decode in W4 INT4 block-32 or `--nvfp4` FP4 E2M1 + FP8 E4M3 block-16)
+   - `omega-engine serve <model-dir> [--port PORT] [--nvfp4] [--self-test]` (`GET /health`, `GET /v1/models`, `POST /v1/chat/completions`)
 
 ---
 
@@ -78,6 +78,17 @@ Measured on **NVIDIA DGX Spark (GB10, `sm_121`, driver `580.173.02`)** inside ex
 | `conc-C8` | `8` | `16 / 16` | `9.85 agg tok/s` | **`14.83 agg tok/s`** (`23.73 s`) | **`+50.6%`** | `44.2%` |
 | `conc-C16` | `16` | `16 / 16` | `10.12 agg tok/s` | **`14.99 agg tok/s`** (`23.48 s`) | **`+48.1%`** | `44.1%` |
 | `sustained-C32` | **`32`** | **`32 / 32`** | `10.29 agg tok/s` (`86.4 s`) | **`16.19 agg tok/s`** (`54.91 s`, `30.5 tok/s` decode batch) | **`+57.3%`** | `44.4%` |
+
+**Side-by-Side `W4 (INT4 block-32)` vs. `NVFP4 (FP4 E2M1 + FP8 E4M3 block-16, --nvfp4)` on 180B Qwen 3.8 Flash Next** — identical `4.5 bpw` footprint (`~30.5 GiB` free RAM), `10–19%` lower weight quantization RMSE with NVFP4 (`0.0935` vs `0.1103–0.1154`), verified live on quiet DGX Spark GB10 silicon (`W4` window `20261125T132705Z-8b1511` [receipt JSON](evidence/gb10-omega-engine-qwen38-flash-next-sbs-w4.56f8057aa16284ba321e9e74ac7d6f7ccda01cc46f7850b85a477f0c09eda599.json) vs. `NVFP4` window `20261125T135129Z-2feaf2` [receipt JSON](evidence/gb10-omega-engine-qwen38-flash-next-sbs-nvfp4.92fc7fb3ccde6047126a78f8d63a8326322c19598e803e7a00b4149af6e78d01.json), `exit: 0`, `66/66` HTTP 200 on both arms, `0` Xids):
+
+| Metric | `W4 (INT4 block-32)` | **`NVFP4 (E2M1 + E4M3 block-16)`** |
+|---|---:|---:|
+| Weight Footprint / Free RAM | `4.5 bpw` / `30.4 GiB` free | **`4.5 bpw` / `30.6 GiB` free** |
+| Weight Quantization Rel. Error (`in_proj_qkv` / `out_proj` / `experts.0.gate`) | `11.03%` / `11.54%` / `10.54%` | **`9.35%` / `9.36%` / `9.40%` (`-10%` to `-19%`)** |
+| Quality (`capital`, `math`, `code`, `physics`) | `4/4` clean (`Paris`, `37×24`, `is_prime`, `Rayleigh`) | **`4/4` clean** (char-identical `Paris` & `is_prime`) |
+| `C = 1` Decode Speed | `18.41–18.96 tok/s` | **`18.18–18.64 tok/s`** (`98.7%` of W4) |
+| `C = 8` / `C = 16` / `C = 32` (`64/64` HTTP 200) | `9.75` / `9.76` / `9.80 agg tok/s` (`33.8 tok/s` decode batch) | **`9.30` / `9.31` / `9.26 agg tok/s`** (`32.0 tok/s` decode batch) |
+| Live Arboris Hit Rate (`C = 32`) | `56.3%` | **`56.6%`** |
 
 #### B. Qwen 3.8 27B Dense — Generic Zero-CUDA Path
 
