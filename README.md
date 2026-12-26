@@ -141,4 +141,4 @@ sh scripts/serve.sh /path/to/model --port 18095
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).
