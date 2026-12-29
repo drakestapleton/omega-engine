@@ -7,7 +7,7 @@ PIN=$(tr -d ' \t\r\n' < "$ROOT/omega-mv.lock")
 
 if [ ! -d "$OMEGA_MV/.git" ]; then
   echo "ERROR: omega-mv checkout not found at $OMEGA_MV" >&2
-  echo "Clone it first: git clone https://interplane.io/drakestapleton/omega-mv.git \"$OMEGA_MV\" && git -C \"$OMEGA_MV\" checkout $PIN" >&2
+  echo "Clone it first: git clone https://github.com/drakestapleton/omega-mv.git \"$OMEGA_MV\" && git -C \"$OMEGA_MV\" checkout $PIN" >&2
   exit 1
 fi
 
