@@ -1,3 +1,7 @@
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="media/hub/engines-light.webp"><source media="(prefers-color-scheme: dark)" srcset="media/hub/engines.webp"><img src="media/hub/engines.webp" width="100%" alt="A 180B model sits on omega-engine on an NVIDIA GB10 chip. Asked for the capital of France, it answers Paris."></picture></p>
+
+<p align="center"><a href="https://github.com/drakestapleton">All my projects</a></p>
+
 # omega-engine
 
 **Universal, Model-Agnostic Pure Seeded-OM-2 Zero-CUDA Inference Engine for NVIDIA Blackwell (DGX Spark GB10, SM 12.1).**
